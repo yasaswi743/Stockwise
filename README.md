@@ -163,6 +163,18 @@ Some validations include:
 - Invalid product IDs are handled.
 - Appropriate responses are returned when a product is not found.
 
+##Screenshots 
+## Application Screenshots
+
+### Dashboard
+![StockWise Dashboard](screenshots/dashboard.png)
+
+### Inventory Management
+![StockWise Inventory](screenshots/inventory.png)
+
+### Add Product
+![Add Product](screenshots/add-product.png)
+
 ## My Experience Using CodeZero
 
 I used CodeZero with GitHub Copilot CLI during development. Instead of using it only to generate code, I used it to understand the existing implementation, review my work, and identify possible improvements.
