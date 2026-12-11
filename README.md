@@ -167,13 +167,13 @@ Some validations include:
 ## Application Screenshots
 
 ### Dashboard
-![StockWise Dashboard](screenshots/dashboard.png)
+![StockWise Dashboard](screenshots/dashboard.png.png)
 
 ### Inventory Management
-![StockWise Inventory](screenshots/inventory.png)
+![StockWise Inventory](screenshots/inventory.png.png)
 
 ### Add Product
-![Add Product](screenshots/add-product.png)
+![Add Product](screenshots/add-product.png.png)
 
 ## My Experience Using CodeZero
 
