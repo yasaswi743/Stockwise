@@ -203,17 +203,21 @@ I specifically asked it to check CRUD operations, input validation, invalid IDs,
 
 **What I asked CodeZero:**
 
-I asked it to review my React frontend, focusing on state management, API communication, product CRUD operations, search, category filtering, sorting, and dashboard functionality.
+I asked CodeZero to review my React frontend, especially state management, API communication, CRUD operations, search, filtering, sorting, loading states, and error handling.
 
-**What I wanted to check:**
+**What CodeZero identified:**
 
-- Whether React state updates correctly after API operations.
-- Whether API calls are handled properly.
-- Whether search, filtering, and sorting work together.
-- Whether the frontend handles empty inventory and loading states.
-- Whether the component logic could be improved.
+1. API loading failures could appear as an empty inventory instead of displaying an error.
+2. The price input could reject decimal values because its step was not configured.
+3. The API URL was fixed to localhost, which would need to be configurable for deployment.
+4. Submit and delete actions could be triggered multiple times while a request was pending.
+5. Previous toast timers could dismiss newer notifications too early.
 
-**My involvement:** I reviewed the feedback and checked the relevant React code to understand the suggestions.
+CodeZero also confirmed that search, category filtering, sorting, and responsive table handling were present in the reviewed frontend.
+
+**My involvement:**
+
+I reviewed these findings and understood why each issue could affect the user experience. I used the suggestions to identify possible improvements in my existing React code. I did not blindly apply generated changes.
 
 ### How I Used AI During Development
 

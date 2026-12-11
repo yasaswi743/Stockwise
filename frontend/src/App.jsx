@@ -1,5 +1,4 @@
-
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import API from "./services/api";
 import "./App.css";
 
@@ -12,13 +11,17 @@ function App() {
     const [showLowStock, setShowLowStock] = useState(false);
     const [sortBy, setSortBy] = useState("name");
     const [toast, setToast] = useState(null);
+    const toastTimer = useRef(null);
     const [activeTab, setActiveTab] = useState("dashboard");
     const [showNotifications, setShowNotifications] = useState(false);
-
+    const [fetchError, setFetchError] = useState("");
+    const [isSubmitting, setIsSubmitting] = useState(false);
+const [deletingId, setDeletingId] = useState(null);
     const showToast = (message, type = "success") => {
         setToast({ message, type });
 
-        setTimeout(() => {
+        clearTimeout(toastTimer.current);
+        toastTimer.current = setTimeout(() => {
             setToast(null);
         }, 3000);
     };
@@ -35,19 +38,31 @@ function App() {
 
     // Fetch products
     const fetchProducts = async () => {
-        try {
-            const response = await API.get("/products");
-            setProducts(response.data);
-        } catch (error) {
-            console.error(error);
-        } finally {
-            setLoading(false);
+    try {
+        setFetchError("");
+
+        const response = await API.get("/products");
+        setProducts(response.data);
+
+    } catch (error) {
+        console.error("Failed to fetch products:", error);
+
+        setFetchError(
+            "Unable to load inventory. Please check your connection and try again."
+        );
+
+    } finally {
+        setLoading(false);
+    }
+};
+
+useEffect(() => {
+    return () => {
+        if (toastTimer.current) {
+            clearTimeout(toastTimer.current);
         }
     };
-
-    useEffect(() => {
-        fetchProducts();
-    }, []);
+}, []);
 
     // Handle form inputs
     const handleChange = (e) => {
@@ -59,42 +74,47 @@ function App() {
 
     // Add or update product
     const handleSubmit = async (e) => {
-        e.preventDefault();
+    e.preventDefault();
 
-        const wasEditing = Boolean(editingId);
+    if (isSubmitting) return;
 
-        const data = {
-            ...formData,
-            price: Number(formData.price),
-            quantity: Number(formData.quantity),
-            minStockLevel: Number(formData.minStockLevel)
-        };
+    setIsSubmitting(true);
 
-        try {
-            if (wasEditing) {
-                await API.put(`/products/${editingId}`, data);
-            } else {
-                await API.post("/products", data);
-            }
+    const wasEditing = Boolean(editingId);
 
-            setFormData(emptyForm);
-            setEditingId(null);
-            await fetchProducts();
-
-            showToast(
-                wasEditing
-                    ? "Product updated successfully!"
-                    : "Product added successfully!"
-            );
-
-        } catch (error) {
-            showToast(
-                error.response?.data?.message || "Operation failed",
-                "error"
-            );
-        }
+    const data = {
+        ...formData,
+        price: Number(formData.price),
+        quantity: Number(formData.quantity),
+        minStockLevel: Number(formData.minStockLevel)
     };
 
+    try {
+        if (wasEditing) {
+            await API.put(`/products/${editingId}`, data);
+        } else {
+            await API.post("/products", data);
+        }
+
+        setFormData(emptyForm);
+        setEditingId(null);
+        await fetchProducts();
+
+        showToast(
+            wasEditing
+                ? "Product updated successfully!"
+                : "Product added successfully!"
+        );
+
+    } catch (error) {
+        showToast(
+            error.response?.data?.message || "Operation failed",
+            "error"
+        );
+    } finally {
+        setIsSubmitting(false);
+    }
+};
     // Edit product
     const handleEdit = (product) => {
         setEditingId(product._id);
@@ -116,20 +136,29 @@ function App() {
 
     // Delete product
     const handleDelete = async (id) => {
-        const confirmed = window.confirm(
-            "Are you sure you want to delete this product?"
+    if (deletingId) return;
+
+    const confirmed = window.confirm(
+        "Are you sure you want to delete this product?"
+    );
+
+    if (!confirmed) return;
+
+    setDeletingId(id);
+
+    try {
+        await API.delete(`/products/${id}`);
+        showToast("Product deleted successfully", "success");
+        await fetchProducts();
+    } catch (error) {
+        showToast(
+            error.response?.data?.message || "Failed to delete product",
+            "error"
         );
-
-        if (!confirmed) return;
-
-        try {
-            await API.delete(`/products/${id}`);
-            showToast("Product deleted successfully", "success");
-            await fetchProducts();
-        } catch (error) {
-            showToast("Failed to delete product", "error");
-        }
-    };
+    } finally {
+        setDeletingId(null);
+    }
+};
 
     // Stock status
     const getStockStatus = (product) => {
@@ -595,6 +624,7 @@ function App() {
                                 name="price"
                                 type="number"
                                 min="0"
+                                step="0.01"
                                 placeholder="Enter price"
                                 value={formData.price}
                                 onChange={handleChange}
@@ -632,9 +662,17 @@ function App() {
 
                         <div className="form-actions">
 
-                            <button type="submit" className="submit-btn">
-                                {editingId ? "Save Changes" : "+ Add Product"}
-                            </button>
+                            <button
+    type="submit"
+    className="submit-btn"
+    disabled={isSubmitting}
+>
+    {isSubmitting
+        ? "Saving..."
+        : editingId
+            ? "Save Changes"
+            : "+ Add Product"}
+</button>
 
                             {editingId && (
                                 <button
@@ -785,11 +823,12 @@ function App() {
                                                     </button>
 
                                                     <button
-                                                        className="delete-btn"
-                                                        onClick={() => handleDelete(product._id)}
-                                                    >
-                                                        Delete
-                                                    </button>
+    className="delete-btn"
+    onClick={() => handleDelete(product._id)}
+    disabled={deletingId === product._id}
+>
+    {deletingId === product._id ? "Deleting..." : "Delete"}
+</button>
 
                                                 </div>
                                             </td>
@@ -797,15 +836,28 @@ function App() {
                                         </tr>
                                     ))}
 
-                                    {filteredProducts.length === 0 && (
-                                        <tr>
-                                            <td colSpan="7" className="no-products">
-                                                {products.length === 0
-                                                    ? "Your inventory is empty. Add your first product to get started."
-                                                    : "No products found. Try changing your search or filters."}
-                                            </td>
-                                        </tr>
-                                    )}
+                                   {fetchError && (
+    <tr>
+        <td colSpan="7" className="no-products">
+            <div className="error-message">
+                <p>{fetchError}</p>
+                <button type="button" onClick={fetchProducts}>
+                    Retry
+                </button>
+            </div>
+        </td>
+    </tr>
+)}
+
+{!fetchError && filteredProducts.length === 0 && (
+    <tr>
+        <td colSpan="7" className="no-products">
+            {products.length === 0
+                ? "Your inventory is empty. Add your first product to get started."
+                : "No products found. Try changing your search or filters."}
+        </td>
+    </tr>
+)}
 
                                 </tbody>
                             </table>
