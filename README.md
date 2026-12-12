@@ -263,3 +263,6 @@ Some features I would like to add in the future:
 
 [View StockWise on GitHub](https://github.com/yasaswi743/Stockwise)
 
+## My Experience Using CodeZero
+
+For a more detailed record of my CodeZero activities, prompts, findings, and improvements, see [CodeZero Usage Documentation](CODEZERO_USAGE.md).
